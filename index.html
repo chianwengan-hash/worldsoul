@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>言灵之境 | WordSoul Realm - 善护念实验</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        :root { --purity: 50%; }
+        body { background: #020617; color: #f8fafc; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; overflow-x: hidden; }
+        .glass { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); }
+        #world-canvas { transition: all 2s cubic-bezier(0.4, 0, 0.2, 1); min-height: 400px; }
+        .energy-glow { box-shadow: 0 0 50px -10px rgba(16, 185, 129, 0.3); }
+        .fire-glow { box-shadow: 0 0 50px -10px rgba(239, 68, 68, 0.4); }
+        .leaf { transition: all 1s ease; transform-origin: center; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .floating { animation: float 4s infinite ease-in-out; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+            <div>
+                <h1 class="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400 tracking-tighter">WORDSOUL REALM</h1>
+                <p class="text-slate-500 text-sm">修行不在山上，而在你的每一个念头里。</p>
+            </div>
+            <div class="glass p-4 rounded-2xl flex items-center gap-6">
+                <div class="text-center">
+                    <span class="text-[10px] text-slate-500 uppercase block">心智纯净度</span>
+                    <span id="purity-text" class="text-xl font-mono font-bold text-emerald-400">50%</span>
+                </div>
+                <div class="h-10 w-[1px] bg-slate-700"></div>
+                <div class="text-center">
+                    <span class="text-[10px] text-slate-500 uppercase block">21天挑战进度</span>
+                    <div id="day-dots" class="flex gap-1 mt-1"></div>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div class="lg:col-span-7 space-y-6">
+                <div id="world-canvas" class="relative rounded-[2rem] flex items-center justify-center overflow-hidden border border-slate-800 energy-glow">
+                    <div id="bg-stars" class="absolute inset-0 opacity-30"></div>
+                    
+                    <svg id="tree-svg" class="w-full h-full max-h-[400px]" viewBox="0 0 200 200">
+                        <path id="trunk" d="M100,180 Q100,140 100,80" stroke="#334155" stroke-width="6" fill="none" stroke-linecap="round"/>
+                        <g id="foliage"></g>
+                    </svg>
+
+                    <div id="env-msg" class="absolute bottom-8 text-center px-6">
+                        <span class="bg-black/40 px-4 py-2 rounded-full text-xs tracking-widest text-emerald-300 backdrop-blur-md border border-emerald-500/20">🌱 混沌初开，护念前行</span>
+                    </div>
+                </div>
+
+                <div class="glass p-6 rounded-[2rem]">
+                    <textarea id="soulInput" class="w-full bg-transparent border-none outline-none text-xl placeholder:text-slate-700 h-24 resize-none" placeholder="此时此刻，你在想什么？"></textarea>
+                    <div class="flex justify-between items-center border-t border-slate-800 pt-4">
+                        <span class="text-[10px] text-slate-600">AI 将根据语义重构你的世界</span>
+                        <button onclick="processSoul()" class="bg-emerald-600 hover:bg-emerald-400 text-white px-8 py-2 rounded-full font-bold transition-all transform active:scale-95 shadow-lg shadow-emerald-900/20">投射 (Cast)</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-5 space-y-6">
+                <div id="task-card" class="glass p-6 rounded-[2rem] border-l-4 border-emerald-500">
+                    <h3 class="text-emerald-500 font-bold uppercase text-xs mb-2">今日言灵任务</h3>
+                    <div id="daily-task-content">
+                        <h4 class="text-xl font-bold">【止语训练】</h4>
+                        <p class="text-slate-400 text-sm mt-2 leading-relaxed">在产生愤怒念头的瞬间保持 3 秒沉默。尝试在输入框输入你的转念过程。</p>
+                    </div>
+                </div>
+
+                <div id="alchemist-box" class="glass p-6 rounded-[2rem] min-h-[120px] relative overflow-hidden hidden">
+                    <div class="text-[10px] text-orange-400 font-bold mb-2 uppercase">言灵炼金 (Refactoring)</div>
+                    <div id="reframe-text" class="text-sm italic text-slate-200"></div>
+                    <div class="absolute -right-4 -bottom-4 text-6xl opacity-10">🧪</div>
+                </div>
+
+                <div class="glass p-6 rounded-[2rem]">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-sm">采集仓 (Vault)</h3>
+                        <button onclick="fuseWords()" id="fuse-btn" class="text-[10px] bg-slate-800 px-3 py-1 rounded-full text-slate-400 hover:bg-emerald-900 transition-all opacity-50">启动合成</button>
+                    </div>
+                    <div id="vault-grid" class="grid grid-cols-3 gap-2">
+                        <div class="h-16 border border-dashed border-slate-800 rounded-xl flex items-center justify-center text-[10px] text-slate-700">待采集</div>
+                        <div class="h-16 border border-dashed border-slate-800 rounded-xl flex items-center justify-center text-[10px] text-slate-700">待采集</div>
+                        <div class="h-16 border border-dashed border-slate-800 rounded-xl flex items-center justify-center text-[10px] text-slate-700">待采集</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 核心状态 ---
+        let state = {
+            purity: 50,
+            day: 1,
+            vault: [],
+            history: []
+        };
+
+        // --- 初始化 UI ---
+        function init() {
+            // 生成进度点
+            const dots = document.getElementById('day-dots');
+            for(let i=1; i<=21; i++) {
+                const d = document.createElement('div');
+                d.className = `w-1.5 h-1.5 rounded-full ${i <= state.day ? 'bg-emerald-400' : 'bg-slate-800'}`;
+                dots.appendChild(d);
+            }
+            createStars();
+        }
+
+        function createStars() {
+            const bg = document.getElementById('bg-stars');
+            for(let i=0; i<50; i++) {
+                const s = document.createElement('div');
+                s.className = "absolute bg-white rounded-full";
+                s.style.width = Math.random() * 2 + 'px';
+                s.style.height = s.style.width;
+                s.style.left = Math.random() * 100 + '%';
+                s.style.top = Math.random() * 100 + '%';
+                s.style.opacity = Math.random();
+                bg.appendChild(s);
+            }
+        }
+
+        // --- 核心业务逻辑 ---
+        async function processSoul() {
+            const input = document.getElementById('soulInput');
+            const text = input.value.trim();
+            if(!text) return;
+
+            // 1. 模拟 AI 语义分析
+            const analysis = await simulateAIAnalysis(text);
+            
+            // 2. 更新状态
+            state.purity = Math.max(0, Math.min(100, state.purity + analysis.delta));
+            state.history.push({ text, score: analysis.delta });
+            
+            // 3. 视觉反馈
+            updateWorldVisuals(analysis);
+            
+            // 4. 采集判定：短小且正向的词进入仓库
+            if(text.length < 6 && analysis.delta > 0) {
+                addToVault(text);
+            }
+
+            input.value = "";
+        }
+
+        function simulateAIAnalysis(text) {
+            return new Promise(resolve => {
+                const neg = /[死|烦|烂|杀|滚|笨|讨厌|没用]/.test(text);
+                const pos = /[爱|谢|美|好|学|长|静|安|愿|接纳|呼吸]/.test(text);
+                
+                setTimeout(() => {
+                    if(neg) resolve({ delta: -15, type: 'chaos', reframe: "‘我现在感到有些挫败，我需要给自己一点空间处理情绪。’" });
+                    else if(pos) resolve({ delta: 10, type: 'order', reframe: null });
+                    else resolve({ delta: 2, type: 'neutral', reframe: null });
+                }, 600);
+            });
+        }
+
+        function updateWorldVisuals(res) {
+            const canvas = document.getElementById('world-canvas');
+            const trunk = document.getElementById('trunk');
+            const msg = document.getElementById('env-msg');
+            const alchemist = document.getElementById('alchemist-box');
+
+            // 更新纯净度文字
+            document.getElementById('purity-text').innerText = state.purity + "%";
+            
+            if(res.type === 'chaos') {
+                canvas.className = "relative rounded-[2rem] flex items-center justify-center overflow-hidden border border-red-900/50 fire-glow bg-red-950/10";
+                trunk.setAttribute("stroke", "#ef4444");
+                msg.innerHTML = `<span class="bg-red-900/40 px-4 py-2 rounded-full text-xs tracking-widest text-red-300 backdrop-blur-md border border-red-500/20 animate__animated animate__shakeX">🔥 无明火起，小心护念</span>`;
+                
+                // 显示炼金术
+                alchemist.classList.remove('hidden');
+                document.getElementById('reframe-text').innerText = res.reframe;
+            } else {
+                canvas.className = "relative rounded-[2rem] flex items-center justify-center overflow-hidden border border-slate-800 energy-glow bg-slate-900/20";
+                trunk.setAttribute("stroke", "#10b981");
+                msg.innerHTML = `<span class="bg-emerald-900/40 px-4 py-2 rounded-full text-xs tracking-widest text-emerald-300 backdrop-blur-md border border-emerald-500/20 animate__animated animate__fadeIn">✨ 言灵纯净，世界安稳</span>`;
+                alchemist.classList.add('hidden');
+                addLeaf();
+            }
+        }
+
+        function addLeaf() {
+            const foliage = document.getElementById('foliage');
+            const leaf = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            const x = 100 + (Math.random() - 0.5) * 60;
+            const y = 80 + (Math.random() - 0.5) * 60;
+            leaf.setAttribute("cx", x);
+            leaf.setAttribute("cy", y);
+            leaf.setAttribute("r", Math.random() * 3 + 1);
+            leaf.setAttribute("fill", state.purity > 70 ? "#34d399" : "#10b981");
+            leaf.setAttribute("class", "leaf animate__animated animate__zoomIn");
+            foliage.appendChild(leaf);
+        }
+
+        function addToVault(word) {
+            if(state.vault.length >= 6) return;
+            state.vault.push(word);
+            renderVault();
+        }
+
+        function renderVault() {
+            const grid = document.getElementById('vault-grid');
+            grid.innerHTML = "";
+            state.vault.forEach(w => {
+                const card = document.createElement('div');
+                card.className = "h-16 bg-emerald-500/10 border border-emerald-500/30 rounded-xl flex items-center justify-center text-xs font-bold text-emerald-400 animate__animated animate__bounceIn";
+                card.innerText = w;
+                grid.appendChild(card);
+            });
+            if(state.vault.length >= 3) {
+                const btn = document.getElementById('fuse-btn');
+                btn.classList.remove('opacity-50');
+                btn.classList.add('bg-emerald-600', 'text-white');
+            }
+        }
+
+        function fuseWords() {
+            if(state.vault.length < 3) return;
+            alert("言灵合成：【清净护盾】已激活。今日戾气抵扣 +50%");
+            state.vault = [];
+            renderVault();
+            state.purity = Math.min(100, state.purity + 20);
+            updateWorldVisuals({type: 'order'});
+        }
+
+        init();
+    </script>
+</body>
+</html>
